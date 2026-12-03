@@ -697,7 +697,7 @@ import { Client } from 'webfunction';
  * @property {("email"|"sms")} delivery - How the message is delivered.
  * @property {string} recipient - The email address or mobile number.
  * @property {(string|null)} [contact_id] - The contact matched by the recipient. Null when no contact matches.
- * @property {("queued"|"processing"|"accepted"|"failed")} status - The current delivery status. Accepted means the provider accepted the message.
+ * @property {("QUEUED"|"PROCESSING"|"ACCEPTED"|"FAILED")} status - The current delivery status. `ACCEPTED` means the provider accepted the message.
  * @property {number} created_at - When the delivery was queued.
  * @property {(number|null)} [accepted_at] - When the provider accepted the message.
  */
@@ -1385,6 +1385,36 @@ import { Client } from 'webfunction';
  */
 
 /**
+ * @typedef {Object} ListPaymentLinkCommunicationDeliveriesArgs
+ * @property {string} payment_link_id - The unique identifier of the payment link.
+ * @property {number} [per_page] - Number of deliveries to return per page (default: 25)
+ * @property {string} [after] - Cursor for pagination - return deliveries created before this communication delivery ID
+ * @property {string} [before] - Cursor for pagination - return deliveries created after this communication delivery ID
+ */
+
+/**
+ * @typedef {Object} CommunicationDeliveryAttributes
+ * @property {string} communication_delivery_id - The ID of the queued communication delivery.
+ * @property {string} communication_channel_id - The communication channel used for this delivery.
+ * @property {string} payment_link_id - The payment link sent to the recipient.
+ * @property {("email"|"sms")} delivery - How the message is delivered.
+ * @property {string} recipient - The email address or mobile number.
+ * @property {(string|null)} [contact_id] - The contact matched by the recipient. Null when no contact matches.
+ * @property {("QUEUED"|"PROCESSING"|"ACCEPTED"|"FAILED")} status - The current delivery status. `ACCEPTED` means the provider accepted the message.
+ * @property {number} created_at - When the delivery was queued.
+ * @property {(number|null)} [accepted_at] - When the provider accepted the message.
+ */
+
+/**
+ * @typedef {Object} ListPaymentLinkCommunicationDeliveriesPage
+ * @property {Array<CommunicationDeliveryAttributes>} page
+ * @property {boolean} hasNext
+ * @property {boolean} hasPrevious
+ * @property {() => Promise<ListPaymentLinkCommunicationDeliveriesPage|null>} nextPage
+ * @property {() => Promise<ListPaymentLinkCommunicationDeliveriesPage|null>} previousPage
+ */
+
+/**
  * @typedef {Object} ListPaymentLinkPaymentsArgs
  * @property {string} payment_link_id - The unique identifier of the payment link.
  * @property {number} [per_page] - Number of payments to return per page (default: 25)
@@ -2006,7 +2036,7 @@ import { Client } from 'webfunction';
  * @property {("email"|"sms")} delivery - How the message is delivered.
  * @property {string} recipient - The email address or mobile number.
  * @property {(string|null)} [contact_id] - The contact matched by the recipient. Null when no contact matches.
- * @property {("queued"|"processing"|"accepted"|"failed")} status - The current delivery status. Accepted means the provider accepted the message.
+ * @property {("QUEUED"|"PROCESSING"|"ACCEPTED"|"FAILED")} status - The current delivery status. `ACCEPTED` means the provider accepted the message.
  * @property {number} created_at - When the delivery was queued.
  * @property {(number|null)} [accepted_at] - When the provider accepted the message.
  */
@@ -3128,6 +3158,10 @@ import { Client } from 'webfunction';
  * @property {(args: ListPaymentActivitiesArgs) => Promise<Array<PaymentActivityAttributes>>} listPaymentActivities - ## List payment activities
  * 
  * Retrieves all activities, events, and payment session information for a given payment.
+ * @property {(args: ListPaymentLinkCommunicationDeliveriesArgs) => Promise<ListPaymentLinkCommunicationDeliveriesPage>} listPaymentLinkCommunicationDeliveries - ## List communication deliveries for a payment link
+ * 
+ * Returns a paginated list of the email and SMS deliveries queued by send-payment-link
+ * for a specific payment link, newest first.
  * @property {(args: ListPaymentLinkPaymentsArgs) => Promise<ListPaymentLinkPaymentsPage>} listPaymentLinkPayments - ## List payments for a payment link
  * 
  * Returns a paginated list of payments associated with a specific payment link.
@@ -5387,6 +5421,23 @@ export async function createClient(options = {}) {
      */
     listPaymentActivities(args) {
       return rawClient.call('list-payment-activities', args);
+    },
+
+    /**
+     * ## List communication deliveries for a payment link
+     *
+     * Returns a paginated list of the email and SMS deliveries queued by send-payment-link
+     * for a specific payment link, newest first.
+     *
+     * @param {ListPaymentLinkCommunicationDeliveriesArgs} args
+     * @returns {Promise<ListPaymentLinkCommunicationDeliveriesPage>}
+     * @throws {import('webfunction').BadRequestError} NOT_FOUND - This error occurs when no payment link with the provided ID exists in your
+     * merchant account.
+     * @throws {import('webfunction').UnexpectedStatusCodeError} Non-200, non-400 response.
+     * @throws {import('webfunction').JsonParseError} Response body wasn't valid JSON.
+     */
+    listPaymentLinkCommunicationDeliveries(args) {
+      return rawClient.call('list-payment-link-communication-deliveries', args);
     },
 
     /**
